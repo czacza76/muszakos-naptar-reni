@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Műszakos naptár</title>
+<meta name="theme-color" content="#4f2170">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Műszakos naptár">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f4f1f8;font-family:system-ui,-apple-system,Roboto,sans-serif}
+  body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  #app{flex:1;width:100%;border:0;display:block;min-height:0}
+  #tolt{position:fixed;inset:0;background:linear-gradient(160deg,#6b2c91,#3a1754);color:#fff;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;z-index:2}
+  #tolt img{width:112px;height:112px;border-radius:26px}
+  #tolt b{font-size:21px}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+  #ujra{background:#fff;color:#4f2170}
+  #sav{display:flex;align-items:center;gap:8px;background:#4f2170;color:#fff;padding:8px 10px;font-size:14px;z-index:3}
+  #sav span{flex:1}
+  #telepit{background:#fbbf24;color:#3a1754}
+  #kesobb{background:none;color:#fff;padding:10px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="sav" hidden><span>Telepítsd a telefonodra vagy gépedre</span><button id="telepit">Telepítés</button><button id="kesobb" aria-label="Bezárás">✕</button></div>
+<iframe id="app" title="Műszakos naptár" allow="clipboard-write; clipboard-read; fullscreen"></iframe>
+<div id="tolt"><img src="icon-192.png" alt=""><b>Műszakos naptár</b><div id="uz">Betöltés…</div><button id="ujra" hidden>Újrapróbálom</button></div>
+<script>
+// Az Apps Script webapp linkje. Ha egyszer új linket kapsz, csak ezt a sort kell átírni.
+const APP='https://script.google.com/macros/s/AKfycbxQK-UeJcAXmipcrRemGPMbOXZEODSEs4vYpyIuh3Z3Z4vO_DuJ4Ve-shvUWp5_XVVJ/exec';
+const $=id=>document.getElementById(id);
+let betoltve=false,idozito;
+function indit(){
+  clearTimeout(idozito);
+  if(!navigator.onLine){hiba('Nincs internetkapcsolat.');return;}
+  $('uz').textContent='Betöltés…';$('ujra').hidden=true;
+  $('app').onload=()=>{betoltve=true;clearTimeout(idozito);$('tolt').hidden=true;};
+  $('app').src=APP;
+  idozito=setTimeout(()=>{if(!betoltve)hiba('Lassan tölt be. Várj még egy kicsit, vagy próbáld újra.');},20000);
+}
+function hiba(t){$('uz').textContent=t;$('ujra').hidden=false;}
+$('ujra').onclick=indit;
+addEventListener('online',()=>{if(!betoltve)indit();});
+indit();
+
+// Telepítés gomb: csak böngészőben, ha a Chrome engedi a telepítést
+let kerdes=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();kerdes=e;$('sav').hidden=false;});
+$('telepit').onclick=async()=>{if(!kerdes)return;kerdes.prompt();await kerdes.userChoice;kerdes=null;$('sav').hidden=true;};
+$('kesobb').onclick=()=>{$('sav').hidden=true;};
+addEventListener('appinstalled',()=>{$('sav').hidden=true;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
