@@ -40,6 +40,9 @@
 const APP='https://script.google.com/macros/s/AKfycbxQK-UeJcAXmipcrRemGPMbOXZEODSEs4vYpyIuh3Z3Z4vO_DuJ4Ve-shvUWp5_XVVJ/exec';
 const $=id=>document.getElementById(id);
 let zar=null,betoltve=false,idozito,var_;
+// QR-kódos belépés: a #belep=… részt egyszer továbbadja az appnak, aztán eltünteti a címből
+let belep=(location.hash.match(/belep=([A-Za-z0-9]+)/)||location.search.match(/belep=([A-Za-z0-9]+)/)||[])[1]||'';
+if(belep)try{history.replaceState(null,'',location.pathname);}catch(e){}
 const kesz=()=>{betoltve=true;clearTimeout(idozito);clearTimeout(var_);$('tolt').hidden=true;};
 function indit(friss){
   clearTimeout(idozito);clearTimeout(var_);
@@ -47,7 +50,7 @@ function indit(friss){
   $('uz').textContent=friss===true?'Frissítés…':'Betöltés…';betoltve=false;$('tolt').hidden=false;$('ujra').hidden=true;
   // a keksz addig gurul, amíg maga az app jelentkezik; ha nem tud, a betöltés után 6 másodperccel tűnik el
   $('app').onload=()=>{clearTimeout(var_);var_=setTimeout(kesz,6000);};
-  $('app').src=friss===true?APP+'?f='+Date.now():APP;
+  $('app').src=friss===true?APP+'?f='+Date.now():APP+(belep?'?belep='+belep:'');belep='';
   idozito=setTimeout(()=>{if(!betoltve)hiba('Lassan tölt be. Várj még egy kicsit, vagy próbáld újra.');},20000);
 }
 function hiba(t){$('uz').textContent=t;$('ujra').hidden=false;}
