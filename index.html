@@ -12,22 +12,23 @@
 <meta name="apple-mobile-web-app-title" content="Műszakos naptár">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;background:#fff6e2;font-family:system-ui,-apple-system,Roboto,sans-serif}
+  :root{--bg:#fff6e2;--ink:#4a240c;--ink2:#7a5535;--ker:#d9b98a;--pri:#4a240c;--onpri:#fff}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;background:var(--bg);font-family:system-ui,-apple-system,Roboto,sans-serif}
   body{display:flex;flex-direction:column;height:100vh;height:100dvh}
   #app{flex:1;width:100%;border:0;display:block;min-height:0}
-  #tolt{position:fixed;inset:0;background:#fff6e2;color:#4a240c;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  #tolt{position:fixed;inset:0;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;
         gap:8px;text-align:center;padding:20px;z-index:2;overflow:hidden}
-  #tolt b{font-size:22px;letter-spacing:-.02em}#uz{color:#7a5535}#ujra{margin-top:12px}
-  .gur{align-self:stretch;margin:0 -20px 14px;height:104px;position:relative;border-bottom:3px dotted #d9b98a;overflow:hidden}
+  #tolt b{font-size:22px;letter-spacing:-.02em}#uz{color:var(--ink2)}#ujra{margin-top:12px}
+  .gur{align-self:stretch;margin:0 -20px 14px;height:104px;position:relative;border-bottom:3px dotted var(--ker);overflow:hidden}
   .gur img{position:absolute;bottom:0;left:50%;width:92px;height:92px;margin-left:-46px;animation:gur 2.8s infinite linear}
   @keyframes gur{from{transform:translateX(calc(-50vw - 60px)) rotate(-360deg)}to{transform:translateX(calc(50vw + 60px)) rotate(360deg)}}
   @media(prefers-reduced-motion:reduce){.gur img{animation:none}}
   button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
-  #ujra{background:#4a240c;color:#fff}
-  #sav{display:flex;align-items:center;gap:8px;background:#4a240c;color:#fff;padding:8px 10px;font-size:14px;z-index:3}
+  #ujra{background:var(--pri);color:var(--onpri)}
+  #sav{display:flex;align-items:center;gap:8px;background:var(--pri);color:var(--onpri);padding:8px 10px;font-size:14px;z-index:3}
   #sav span{flex:1}
   #telepit{background:#ffdf97;color:#4a240c}
-  #kesobb{background:none;color:#fff;padding:10px}
+  #kesobb{background:none;color:inherit;padding:10px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -39,6 +40,15 @@
 // Az Apps Script webapp linkje. Ha egyszer új linket kapsz, csak ezt a sort kell átírni.
 const APP='https://script.google.com/macros/s/AKfycbxQK-UeJcAXmipcrRemGPMbOXZEODSEs4vYpyIuh3Z3Z4vO_DuJ4Ve-shvUWp5_XVVJ/exec';
 const $=id=>document.getElementById(id);
+// Téma: az app megüzeni a kiválasztott kinézet színeit és guruló képét; a következő indulás már ezzel kezdődik
+const KEKSZ=document.querySelector('.gur img').src;
+function tema(t){
+  const jo=x=>/^#[0-9a-f]{3,8}$/i.test(x||''),st=document.documentElement.style;t=t||{};
+  ['bg','ink','ink2','ker','pri','onpri'].forEach(k=>jo(t[k])?st.setProperty('--'+k,t[k]):st.removeProperty('--'+k));
+  document.querySelector('meta[name=theme-color]').content=jo(t.fej)?t.fej:'#fff6e2';
+  const kep=/^data:image\/svg\+xml[;,]/.test(t.kep||'')?t.kep:KEKSZ,i=document.querySelector('.gur img');if(i.src!==kep)i.src=kep;
+}
+try{tema(JSON.parse(localStorage.getItem('mn_tema')||'null'));}catch(e){}
 let zar=null,betoltve=false,idozito,var_;
 // QR-kódos belépés: a #belep=… részt egyszer továbbadja az appnak, aztán eltünteti a címből
 let belep=(location.hash.match(/belep=([A-Za-z0-9]+)/)||location.search.match(/belep=([A-Za-z0-9]+)/)||[])[1]||'';
@@ -61,6 +71,7 @@ addEventListener('message',e=>{
   if(e.data.mn==='szia')kesz();
   if(e.data.mn==='szia')e.source.postMessage({mn:'ok'},e.origin);
   if(e.data.mn==='ujra')indit(true);
+  if(e.data.mn==='tema'){tema(e.data);try{localStorage.setItem('mn_tema',JSON.stringify(e.data));}catch(x){}}
   // főzés mód: a képernyő ne aludjon el
   if(e.data.mn==='ebren'){
     if(!e.data.be){if(zar)zar.release().catch(()=>{});zar=null;}
